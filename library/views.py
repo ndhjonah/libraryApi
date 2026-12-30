@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils import timezone
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
@@ -29,3 +30,21 @@ class BookViewSet(viewsets.ModelViewSet):
         book.is_available = False
         book.save()
         return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=["post"], url_path="return")
+    @transaction.atomic
+    def return_book(self, request, pk=None):
+        book = Book.objects.select_for_update().get(pk=self.get_object().pk)
+        loan = book.loans.filter(returned_at__isnull=True).first()
+        if loan is None:
+            return Response(
+                {"detail": "Book is not borrowed."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        loan.returned_at = timezone.now()
+        loan.save()
+
+        book.is_available = True
+        book.save()
+        return Response(LoanSerializer(loan).data)
