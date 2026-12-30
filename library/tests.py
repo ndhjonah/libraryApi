@@ -19,3 +19,11 @@ class BookTests(APITestCase):
         response = self.client.patch(self.url, {"title": "New title"})
         self.assertEqual(response.data["title"], "New title")
         self.assertEqual(self.client.delete(self.url).status_code, 204)
+
+    def test_borrow_and_return(self):
+        data = {"borrower_name": "Amina"}
+        self.assertEqual(self.client.post(self.url + "borrow/", data).status_code, 201)
+        self.assertEqual(self.client.post(self.url + "borrow/", data).status_code, 400)
+        self.assertEqual(self.client.delete(self.url).status_code, 400)
+        self.assertEqual(self.client.post(self.url + "return/").status_code, 200)
+        self.assertEqual(self.client.post(self.url + "return/").status_code, 400)
